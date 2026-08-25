@@ -899,7 +899,7 @@ body[data-fontsize="xlarge"] .ex-name,.pout p,.pout li,.si-lbl{font-size:1.2em;}
     <div class="ld-hero-grid"></div>
     <div class="ld-eyebrow"><i class="fas fa-bolt"></i> AI-Powered Fitness</div>
     <div class="ld-h1">TRAIN<br><span>DIFFERENT.</span><br>LOOK<br><span>DIFFERENT.</span></div>
-    <div class="ld-sub">BuiltDiff builds your exact plan — personalized workouts, nutrition, a local meal guide, and an AI coach that actually cares.</div>
+    <div class="ld-sub">BuiltDiff builds your exact plan — personalized workouts, nutrition, a local meal guide, and an AI coach that actually gives a damn.</div>
     <div class="ld-ctas">
       <button class="ld-cta-primary" onclick="showScreen('register')"><i class="fas fa-arrow-right"></i> GET SNEAK PEEK</button>
       <button class="ld-cta-ghost" onclick="document.getElementById('ldFeatures').scrollIntoView({behavior:'smooth'})">SEE FEATURES</button>
@@ -918,26 +918,44 @@ body[data-fontsize="xlarge"] .ex-name,.pout p,.pout li,.si-lbl{font-size:1.2em;}
       <div class="ld-feat-card">
         <div class="lfc-icon"><i class="fas fa-dumbbell"></i></div>
         <div class="lfc-title">AI Workout Plans</div>
-        <div class="lfc-desc">Custom splits built around your goal, level, regime, and available days. Gym, home, or hybrid.</div>
+        <div class="lfc-desc">Custom daily splits built around your goal, level, and schedule. Gym, home, or hybrid — adapts every day.</div>
         <div class="lfc-badge">FREE + PRO</div>
       </div>
       <div class="ld-feat-card">
         <div class="lfc-icon"><i class="fas fa-apple-alt"></i></div>
         <div class="lfc-title">Nutrition Engine</div>
-        <div class="lfc-desc">Full macro targets, meal timing, and a budget-based food guide generated for your specific goal.</div>
+        <div class="lfc-desc">Full macro targets, meal timing, and budget-based food guide generated for your specific goal.</div>
         <div class="lfc-badge">FREE + PRO</div>
       </div>
       <div class="ld-feat-card">
         <div class="lfc-icon"><i class="fas fa-globe"></i></div>
         <div class="lfc-title">Local Meal Planner</div>
-        <div class="lfc-desc">Uses your GPS or location to recommend real local dishes that fit your macros and budget.</div>
+        <div class="lfc-desc">Uses your location to recommend real local dishes — with current local market prices — that fit your macros and budget.</div>
         <div class="lfc-badge">BASIC + PRO</div>
       </div>
       <div class="ld-feat-card">
         <div class="lfc-icon"><i class="fas fa-robot"></i></div>
         <div class="lfc-title">DIFF — AI Coach</div>
-        <div class="lfc-desc">Your personal AI coach. Direct, savage, caring. Upload your workouts and get real feedback.</div>
+        <div class="lfc-desc">Your personal AI coach. Direct, honest, caring. Ask anything — nutrition, recovery, motivation, form.</div>
         <div class="lfc-badge">PRO</div>
+      </div>
+      <div class="ld-feat-card">
+        <div class="lfc-icon"><i class="fas fa-user-circle"></i></div>
+        <div class="lfc-title">Physique Reference</div>
+        <div class="lfc-desc">Type any athlete, character, or body type — Toji, Ronaldo, swimmer build — and get a full physique breakdown and plan.</div>
+        <div class="lfc-badge">PRO</div>
+      </div>
+      <div class="ld-feat-card">
+        <div class="lfc-icon"><i class="fas fa-layer-group"></i></div>
+        <div class="lfc-title">Exercise Library</div>
+        <div class="lfc-desc">Beginner to Advanced programs for every muscle group. Guided workout mode with rest timers and step-by-step flow.</div>
+        <div class="lfc-badge">FREE + PRO</div>
+      </div>
+      <div class="ld-feat-card">
+        <div class="lfc-icon"><i class="fas fa-music"></i></div>
+        <div class="lfc-title">Workout Music</div>
+        <div class="lfc-desc">Link your Spotify, Apple Music or YouTube playlist. Opens your music automatically when your workout starts.</div>
+        <div class="lfc-badge">FREE + PRO</div>
       </div>
       <div class="ld-feat-card">
         <div class="lfc-icon"><i class="fas fa-camera"></i></div>
@@ -948,7 +966,7 @@ body[data-fontsize="xlarge"] .ex-name,.pout p,.pout li,.si-lbl{font-size:1.2em;}
       <div class="ld-feat-card">
         <div class="lfc-icon"><i class="fas fa-chart-bar"></i></div>
         <div class="lfc-title">Progress Tracking</div>
-        <div class="lfc-desc">Streak tracker, weight log, workout history, daily check-ins. See your data grow.</div>
+        <div class="lfc-desc">Streak tracker, weight log, workout history, training schedule, smart streak that respects your rest days.</div>
         <div class="lfc-badge">FREE + PRO</div>
       </div>
     </div>
@@ -3703,11 +3721,12 @@ async function genPremium(){
 function renderExList(cid, names, isAI){
   const c=document.getElementById(cid);
   let h=isAI?'<div class="ai-pill"><i class="fas fa-bolt"></i> AI GENERATED</div>':'';
+  h+=`<button onclick="document.getElementById('guidedWorkoutOverlay').style.display='block';document.body.style.overflow='hidden';showMusicSetupScreen();" style="width:100%;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:10px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:1px;cursor:pointer;color:var(--txt2);margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:8px;"><i class="fas fa-music" style="color:var(--acc);"></i> SET WORKOUT MUSIC</button>`;
   h+='<div class="ex-list">';
   names.forEach((n,i)=>{
     const known=EX[n]||{};
     const muscle=known.muscle||'Full Body';
-    const ex={sets:known.sets||'3×10',muscle,timed:known.timed||false,timerSec:known.timerSec||30,rest:known.rest||60,img:known.img||getExerciseImg(n,muscle),cat:known.cat||'Other'};
+    const ex={sets:known.sets||'3×10',muscle,timed:known.timed||false,timerSec:known.timerSec||30,rest:known.rest||60,cat:known.cat||'Other'};
     h+=buildExCard(n,ex,i);
   });
   h+='</div>';
@@ -3956,19 +3975,66 @@ function renderDaySelector(){
 function generateDailyWorkout(){
   if(A.tier==='free') return;
   const today=new Date().toDateString();
-  ai(`Quick 8-10 exercise list for: ${A.goal}. Level: ${A.sel.lvl}. Location: ${A.sel.loc}. Gender: ${A.user.gender||'unspecified'}. Just name, sets, muscle for each. Return ONLY JSON array.`, true)
+  const todayEnv=getTodayEnv();
+  const isTrainingDay=isTodayTrainingDay();
+  const dayNum=(A.workoutHistory||[]).filter(w=>w.completed).length+1;
+  const splits=['chest and triceps','back and biceps','legs and glutes','shoulders and arms','full body','core and cardio','chest and back'];
+  const todaySplit=splits[(dayNum-1)%splits.length];
+  const envNote=todayEnv==='gym'?'GYM session — use barbells, dumbbells, cables and machines.':'HOME session — bodyweight or minimal equipment only.';
+  if(!isTrainingDay){
+    const restEl=document.getElementById('ptcon-workout');
+    if(restEl) restEl.innerHTML='<div class="ai-pill"><i class="fas fa-moon"></i> REST DAY</div><div style="background:var(--s2);border:1px solid var(--bdr);border-radius:14px;padding:20px;text-align:center;margin-top:12px;"><i class="fas fa-bed" style="font-size:32px;color:var(--acc);margin-bottom:12px;display:block;"></i><div style="font-family:\'Barlow Condensed\',sans-serif;font-weight:800;font-size:20px;margin-bottom:8px;">RECOVERY DAY</div><div style="color:var(--txt2);font-size:13px;line-height:1.6;">Today is a rest day. Hydrate, eat well, sleep. Muscles grow during recovery.</div></div>';
+    return;
+  }
+  ai(`Generate exactly 8 exercises for a ${todaySplit} workout. Goal: ${A.goal}. Level: ${A.sel.lvl}. Day ${dayNum}. ${envNote} Weight: ${A.sel.weight||'70'}kg. Gender: ${A.user.gender||'unspecified'}. Return ONLY a JSON array: [{"name":"Exercise Name","sets":"4x10","muscle":"Chest","rest":90,"timed":false}]`, true)
     .then(r=>{
       try{
         let exs=JSON.parse(r.replace(/```json|```/g,'').trim());
-        const workout={ date: today, exercises: exs.map(e=>({name:e.name||e,sets:e.sets||'3×10',muscle:e.muscle||'Full Body',done:false})), completed:false };
+        if(!Array.isArray(exs)) throw new Error('not array');
+        const workout={date:today,exercises:exs.map(e=>({name:e.name||e,sets:e.sets||'3x10',muscle:e.muscle||'Full Body',done:false})),completed:false,env:todayEnv};
+        if(!A.workoutHistory) A.workoutHistory=[];
         A.workoutHistory.push(workout);
         save();
         renderExList('ptcon-workout', exs.map(e=>e.name||e), true);
-      } catch(e){
-        console.log('Daily workout gen failed:', e.message);
-      }
+      } catch(e){ document.getElementById('ptcon-workout').innerHTML='<div class="err-box"><i class="fas fa-exclamation-triangle"></i> Could not generate workout. Try refreshing.</div>'; }
     })
-    .catch(e=>console.log('Daily workout error:', e.message));
+    .catch(()=>{ document.getElementById('ptcon-workout').innerHTML='<div class="err-box"><i class="fas fa-exclamation-triangle"></i> Network error. Check connection.</div>'; });
+}
+
+function checkWorkoutComplete(){
+  const all=document.querySelectorAll('.ex-card');
+  const done=document.querySelectorAll('.ex-card.done');
+  if(all.length>0 && all.length===done.length){
+    showEncouragingMessage();
+    recordWorkoutHistory();
+    updateStreak();
+    saveAll();
+    setTimeout(()=>generateTomorrowWorkout(), 1500);
+  }
+}
+
+function generateTomorrowWorkout(){
+  const tomorrow=new Date(Date.now()+86400000).toDateString();
+  const planIdx=A.plans.findIndex(p=>p.id===A.currentPlanId);
+  if(planIdx<0) return;
+  const plan=A.plans[planIdx];
+  if(plan.nextDayGenerated===tomorrow) return;
+  plan.nextDayGenerated=tomorrow;
+  plan.lastGeneratedDate=null;
+  A.plans[planIdx]=plan;
+  save(); saveAll();
+  toast("Tomorrow's workout will be ready when you open the app.");
+}
+
+function showEncouragingMessage(){
+  const msgs=['SAVAGE! All exercises crushed.','That\'s what champions do.','You\'re BUILT different.','Perfect execution. No excuses.','Workout complete. Recovery starts now.'];
+  const msg=msgs[Math.floor(Math.random()*msgs.length)];
+  const card=document.createElement('div');
+  card.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--acc);color:#000;padding:28px;border-radius:16px;font-family:Barlow Condensed;font-weight:900;font-size:24px;text-align:center;z-index:9999;box-shadow:0 10px 40px rgba(0,0,0,.3);letter-spacing:1px;max-width:280px;line-height:1.3;';
+  card.textContent=msg;
+  document.body.appendChild(card);
+  setTimeout(()=>card.remove(),3000);
+  toast('Check your report to see your streak!');
 }
 
 function checkWorkoutComplete(){
