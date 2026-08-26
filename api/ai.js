@@ -32,7 +32,7 @@ module.exports = async function handler(req, res) {
         'Authorization': `Bearer ${apiKey}`
       },
       body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
+        model: 'qwen-qwq-32b',
         max_tokens: max_tokens || 1024,
         messages
       })
@@ -44,7 +44,6 @@ module.exports = async function handler(req, res) {
       return res.status(response.status).json({ error: data.error?.message || 'Groq API error' });
     }
 
-    // Return in Anthropic-compatible format so HTML doesn't need changing
     const text = data.choices?.[0]?.message?.content || '';
     return res.status(200).json({ content: [{ type: 'text', text }] });
 
