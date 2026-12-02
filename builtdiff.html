@@ -3261,7 +3261,7 @@ async function handleCoachUpload(e){
       const sys='You are DIFF, a fitness coach. Analyze this workout image/document the user uploaded. Give specific, actionable feedback based on their goal: '+(A.goal||'general fitness')+'. Be direct and helpful.';
       try{
         const res=await fetch('/api/ai',{
-          method:'POST',headers:{'Content-Type':'application/json'},
+          method:'POST',headers:await _aiHeaders(),
           body:JSON.stringify({prompt:'Analyze the uploaded fitness image and give coaching feedback.',system:sys,max_tokens:1000})
         });
         const data=await res.json();
@@ -4609,7 +4609,7 @@ async function analyzeBody(){
       const prompt=`Analyze this person's physique. Their goal: ${A.goal}. Weight: ${A.sel.weight||'?'}${A.user.units==='imperial'?'lbs':'kg'}. Height: ${A.sel.height||'?'}${A.user.units==='imperial'?'ft':'cm'}. Age: ${A.sel.age||'?'}. Level: ${A.sel.lvl}.\n\nCreate:\n1. Current physique assessment (honest but respectful)\n2. Month 1: First changes they'll notice\n3. Month 2-3: Visible differences\n4. Month 4-6: Major transformation\n5. 6-12 months: Goal achieved\n\nBe specific, honest, motivating. Clean HTML only.`;
       const sys=`You are BuiltDiff AI fitness engine. Analyze the user's physique stats and generate a transformation roadmap. Format in clean HTML using only: h2,h3,p,ul,li,strong,hr tags.`;
       const res=await fetch('/api/ai',{
-        method:'POST',headers:{'Content-Type':'application/json'},
+        method:'POST',headers:await _aiHeaders(),
         body:JSON.stringify({prompt,system:sys,max_tokens:2000})
       });
       const data=await res.json();
@@ -5926,6 +5926,13 @@ const SUPABASE_URL='https://zwrsntsqxebsuavquexu.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp3cnNudHNxeGVic3VhdnF1ZXh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2MjYyNzgsImV4cCI6MjA5ODIwMjI3OH0.PB0wpJ7Y_WAWpovuB3hO5ipph-l1EYtU_XCqZqvxyCo';
 const _supabase=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 
+// Headers for /api/ai. The server requires the logged-in user's Supabase token.
+async function _aiHeaders(){
+  const {data}=await _supabase.auth.getSession();
+  const t=data?.session?.access_token;
+  return {'Content-Type':'application/json',...(t?{'Authorization':'Bearer '+t}:{})};
+}
+
 // Capture OAuth redirect flag immediately on page load — before Supabase clears the URL
 const _isOAuthRedirect=(()=>{
   const h=window.location.hash;
@@ -6241,7 +6248,7 @@ async function ai(prompt,json=false,sysOverride=null,maxTokArg=null){
   const makeRequest=async(retryCount=0)=>{
     const res=await fetch('/api/ai',{
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers:await _aiHeaders(),
       body:JSON.stringify({prompt,system:sys,json,max_tokens:maxTok})
     });
 

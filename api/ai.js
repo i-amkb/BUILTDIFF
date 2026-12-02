@@ -1,12 +1,18 @@
 // /api/ai — BuiltDiff AI proxy (Groq)
-// Hardened: origin allowlist, server-side token ceiling, reasoning budget,
-// input limits, best-effort rate limit, clear errors on empty/truncated output.
+// Hardened: requires a valid Supabase session, origin allowlist, server-side token
+// ceiling, reasoning budget, input limits, per-user rate limit, clear errors.
 
 const ALLOWED_ORIGINS = [
   'https://built-diff-xi.vercel.app',
   ...(process.env.EXTRA_ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean),
 ];
 const DEV_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+// Supabase project URL + anon key are public (they ship in the HTML anyway).
+// Env vars override; the fallbacks keep the deploy working without extra setup.
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://zwrsntsqxebsuavquexu.supabase.co';
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY ||
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp3cnNudHNxeGVic3VhdnF1ZXh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2MjYyNzgsImV4cCI6MjA5ODIwMjI3OH0.PB0wpJ7Y_WAWpovuB3hO5ipph-l1EYtU_XCqZqvxyCo';
 
 const MODEL = 'openai/gpt-oss-120b';
 const HARD_MAX_TOKENS = 4096;      // absolute ceiling = Pro tier. Nobody gets more, whatever the client sends.
@@ -15,16 +21,16 @@ const REASONING_HEADROOM = 1000;   // gpt-oss reasoning tokens count against the
 const MAX_PROMPT_CHARS = 8000;
 const MAX_SYSTEM_CHARS = 2000;
 
-// Best-effort limiter. Serverless instances don't share memory, so this slows
-// abuse but doesn't stop it. Real limits = auth + a shared store (phase 2).
+// Per-user limiter. Still in-memory, so it's per serverless instance: it slows
+// abuse but doesn't hard-stop it. A shared store (Upstash/Supabase) is the real fix.
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX = 20;
 const hits = new Map();
-function rateLimited(ip) {
+function rateLimited(key) {
   const now = Date.now();
-  const recent = (hits.get(ip) || []).filter(t => now - t < RATE_WINDOW_MS);
+  const recent = (hits.get(key) || []).filter(t => now - t < RATE_WINDOW_MS);
   recent.push(now);
-  hits.set(ip, recent);
+  hits.set(key, recent);
   if (hits.size > 5000) {
     for (const [k, v] of hits) if (!v.some(t => now - t < RATE_WINDOW_MS)) hits.delete(k);
   }
@@ -35,24 +41,44 @@ function originAllowed(origin) {
   return ALLOWED_ORIGINS.includes(origin) || DEV_ORIGIN.test(origin);
 }
 
+// Ask Supabase who owns this access token. Returns the user object or null.
+async function verifySupabaseToken(token) {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}` },
+    });
+    if (!r.ok) return null;
+    const user = await r.json();
+    return user && user.id ? user : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 module.exports = async function handler(req, res) {
   const origin = req.headers.origin;
 
-  // Same-origin browser calls from your own site don't send CORS-relevant cross-origin
-  // requests, so only echo the origin back when it's on the allowlist.
+  // Only echo the origin back when it's on the allowlist.
   if (origin) {
     if (!originAllowed(origin)) return res.status(403).json({ error: 'Origin not allowed' });
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
-  if (rateLimited(ip)) {
+  // Require a logged-in BuiltDiff user. Anyone can hit this URL, so the origin check alone isn't enough.
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!token) return res.status(401).json({ error: 'Sign in to use AI features.' });
+
+  const user = await verifySupabaseToken(token);
+  if (!user) return res.status(401).json({ error: 'Session expired. Sign in again.' });
+
+  if (rateLimited(user.id)) {
     res.setHeader('Retry-After', '30');
     return res.status(429).json({ error: 'Too many requests. Slow down a bit.' });
   }
