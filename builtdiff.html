@@ -4604,7 +4604,6 @@ async function analyzeBody(){
     let r;
     if(_imgBase64){
       // Use Gemini vision - pass image inline
-      const apiKey="AIzaSyBoQZ7vxXtAmQ19nJ8VU0zr5tUk50Zb1Hg";
       const b64=_imgBase64.split(',')[1];
       const mime=_imgBase64.split(';')[0].split(':')[1]||'image/jpeg';
       const prompt=`Analyze this person's physique. Their goal: ${A.goal}. Weight: ${A.sel.weight||'?'}${A.user.units==='imperial'?'lbs':'kg'}. Height: ${A.sel.height||'?'}${A.user.units==='imperial'?'ft':'cm'}. Age: ${A.sel.age||'?'}. Level: ${A.sel.lvl}.\n\nCreate:\n1. Current physique assessment (honest but respectful)\n2. Month 1: First changes they'll notice\n3. Month 2-3: Visible differences\n4. Month 4-6: Major transformation\n5. 6-12 months: Goal achieved\n\nBe specific, honest, motivating. Clean HTML only.`;
@@ -6232,14 +6231,18 @@ function toggleTheme(){
 applyTheme(isDark);
 
 // ─── AI CALL ─────────────────────────────────────────────────────────
-async function ai(prompt,json=false,sysOverride=null){
+async function ai(prompt,json=false,sysOverride=null,maxTokArg=null){
+  const TIER_CAP={free:1024,basic:2500,pro:4096};
+  const tierCap=TIER_CAP[A.tier]||1024;
+  // numeric 4th arg = explicit token request (meal planner); anything else (e.g. coach chat history array) = default
+  const maxTok=(typeof maxTokArg==='number')?Math.min(maxTokArg,tierCap):4096;
   const sys=sysOverride||("You are BuiltDiff AI fitness engine. Be direct, specific, practical. "+(json?"Return ONLY valid JSON, no markdown, no explanation.":"Format in clean HTML using only: h2,h3,p,ul,li,strong,hr tags."));
 
   const makeRequest=async(retryCount=0)=>{
     const res=await fetch('/api/ai',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({prompt,system:sys,json,max_tokens:4096})
+      body:JSON.stringify({prompt,system:sys,json,max_tokens:maxTok})
     });
 
     if((res.status===429||res.status===503)&&retryCount<3){
